@@ -1,0 +1,89 @@
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+from groq import Groq
+from pydantic import BaseModel
+import json
+
+
+load_dotenv()
+my_api_key=os.getenv("GROQ_API_KEY")
+
+if not my_api_key:
+    raise ValueError("Api key nhi hai baklol ")
+client = Groq(api_key=my_api_key)
+model= "openai/gpt-oss-120b" 
+
+
+from pydantic import BaseModel
+
+
+class JobD(BaseModel):
+    role: str
+    required: list[str]
+    preferred: list[str]
+    minimum_experience: str | None = None
+    education: list[str]
+    responsibilities: list[str]
+
+job_description = """
+We are looking for a Software Development Engineer.
+
+Required qualifications:
+- Bachelor's degree in Computer Science or related field.
+- Knowledge of Python or Java.
+- Understanding of Data Structures and Algorithms.
+
+Preferred qualifications:
+- Knowledge of Git and Docker.
+- Experience with cloud technologies.
+
+Responsibilities:
+- Develop and maintain software applications.
+- Write clean and efficient code.
+- Collaborate with engineering teams.
+"""
+
+system_prompt = f"""
+You are an expert HR assistant.
+
+Your task is to analyze a job description and extract
+structured information according to this schema:
+
+{json.dumps(JobD.model_json_schema(), indent=2)}
+
+Return only valid JSON matching this schema.
+Do not return the schema itself.
+Do not include additional fields.
+Extract actual information from the job description.
+Do not invent any information.
+
+If minimum experience is not mentioned, set it to null.
+If a list field has no relevant information, return an empty list.
+"""
+
+user_prompt = f"""
+Analyze the following job description:
+
+{job_description}
+"""
+
+messages = [
+    {"role": "system", "content": system_prompt},
+    {"role": "user", "content": user_prompt}
+]
+
+response = client.chat.completions.create(
+    model=model,
+    messages=messages,
+    response_format={"type": "json_object"},
+    reasoning_format="hidden"
+)
+
+raw_response = response.choices[0].message.content
+
+job_data = json.loads(raw_response)
+job = JobD.model_validate(job_data)
+
+print(job.model_dump_json(indent=2))
+

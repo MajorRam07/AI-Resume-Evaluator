@@ -26,6 +26,27 @@ class JobD(BaseModel):
     education: list[str]
     responsibilities: list[str]
 
+
+class Experience(BaseModel):
+    company: str
+    role: str
+    duration: str
+    description: str
+    skills_used: list[str]
+
+
+class Resume(BaseModel):
+    name: str
+    email: str
+    phone: str
+    location: str
+    total_experience_years: float
+    skills: list[str]
+    experiences: list[Experience]
+    projects: list[str]
+    certifications: list[str]
+
+
 job_description = """
 We are looking for a Software Development Engineer.
 
@@ -86,4 +107,4 @@ job_data = json.loads(raw_response)
 job = JobD.model_validate(job_data)
 
 print(job.model_dump_json(indent=2))
-
+print(Resume.model_json_schema())

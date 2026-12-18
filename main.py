@@ -4,6 +4,10 @@ from dotenv import load_dotenv
 from groq import Groq
 from pydantic import BaseModel
 import json
+from pypdf import PdfReader
+from docx import Document
+from pypdf import PdfReader
+from docx import Document
 
 
 load_dotenv()
@@ -16,6 +20,42 @@ model= "openai/gpt-oss-120b"
 
 
 from pydantic import BaseModel
+
+
+def read_pdf(file_path: Path) -> str:
+    reader = PdfReader(file_path)
+    text = ""
+
+    for page in reader.pages:
+        text += page.extract_text() or ""
+
+    return text
+
+
+def read_docx(file_path: Path) -> str:
+    document = Document(file_path)
+    text = ""
+
+    for paragraph in document.paragraphs:
+        text += paragraph.text + "\n"
+
+    for table in document.tables:
+        for row in table.rows:
+            for cell in row.cells:
+                text += cell.text + " "
+
+    return text
+
+
+def read_resume(file_path: Path) -> str | None:
+    if file_path.suffix.lower() == ".pdf":
+        return read_pdf(file_path)
+
+    elif file_path.suffix.lower() == ".docx":
+        return read_docx(file_path)
+
+    return None
+
 
 
 class JobD(BaseModel):
@@ -106,5 +146,7 @@ raw_response = response.choices[0].message.content
 job_data = json.loads(raw_response)
 job = JobD.model_validate(job_data)
 
-print(job.model_dump_json(indent=2))
-print(Resume.model_json_schema())
+resume_path = Path("resumes/your_resume.pdf")
+resume_text = read_resume(resume_path)
+
+print(resume_text)
